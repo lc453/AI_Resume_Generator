@@ -65,6 +65,17 @@
         </div>
 
     </section>
+    <section class="input-grid toggle-hidden">
+        <div class="input-card">
+            <label for="cover-letter">
+                Cover Letter Sample
+            </label>
+            <textarea
+                id="cover-letter"
+                placeholder="(Optional) Enter a sample cover letter here to help the LLM mimic your writing style..."
+                ></textarea>
+        </div>
+    </section>
 
 
     <!-- BUTTONS -->
@@ -79,6 +90,10 @@
 
             <button id="create-button">
                 Create Resume
+            </button>
+
+            <button id="clear-button">
+                Clear Context
             </button>
 
         </div>
@@ -340,6 +355,9 @@
                 class="secondary-button"
             >
                 Download DOCX
+            </button>
+            <button id="download-package-button" class="secondary-button">
+                Download Package
             </button>
 
         </div>

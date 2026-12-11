@@ -4,8 +4,14 @@
     const createButton =
         document.getElementById("create-button");
 
+    const clearButton =
+        document.getElementById("clear-button");
+
     const downloadButton =
         document.getElementById("download-button");
+
+    const downloadPackageButton =
+        document.getElementById("download-package-button");
 
 
     const jobDescription =
@@ -13,6 +19,9 @@
 
     const candidateProfile =
         document.getElementById("candidate-profile");
+
+    const coverLetter =
+        document.getElementById("cover-letter");
 
 
     const salaryResult =
@@ -80,7 +89,7 @@
 
     let currentResume = null
     let currentResumeBlob = null;
-
+    let prevDescription = "";
 
     /* ============================================================
     ANALYZE JOB
@@ -220,6 +229,8 @@
         const profileText =
             candidateProfile.value.trim();
 
+        const letterText = coverLetter.value.trim();
+
 
         if (!jobText) {
 
@@ -245,7 +256,10 @@
         statusMessage.textContent =
             "Creating resume...";
 
-
+        if (jobText != prevDescription){
+            convoContext.push({"role": "system", "content": "JOB DESCRIPTION: " + jobText})
+            convoContext.push({"role": "system", "content": "USER SUMMARY: " + profileText})
+        }
         try {
             const settings = getResumeSettings();
             if (settings.additional_instructions){
@@ -264,9 +278,10 @@
 
                     body: JSON.stringify({
 
-                        job_description: jobText,
+                        /*job_description: jobText,
 
-                        candidate_profile: profileText,
+                        candidate_profile: profileText,*/
+                        cover_letter: letterText,
 
                         special_instruction: EmbellishmentStrings[settings.embellishment],
 
@@ -295,6 +310,7 @@
             const result = await response.json();
             const convoStep = {"role": "model", "content": result.model_json}
             convoContext.push(convoStep)
+            prevDescription = jobText;
             currentResume = result.model_json;
 
             await renderResume()
@@ -391,7 +407,20 @@
         });
     }
         
+    /* ============================================================
+    CLEAR CONVERSATION HISTORY
+    ============================================================ */
+    clearButton.addEventListener(
+        "click",
+        clearHistory
+    );
 
+    function clearHistory() {
+        //convoContext.length = 0;
+        convoContext.splice(0,convoContext.length)
+        prevDescription = "";
+        statusMessage.textContent = "Chat history cleared!"
+    }
 
     /* ============================================================
     DOWNLOAD RESUME
@@ -440,6 +469,71 @@
         */
 
         URL.revokeObjectURL(url);
+    }
+
+    /* ============================================================
+    DOWNLOAD WHOLE PACKAGE
+    ============================================================ */
+
+    downloadPackageButton.addEventListener(
+        "click",
+        downloadPackage
+    );
+
+
+    async function downloadPackage() {
+
+        if (!currentResume) {
+            statusMessage.textContent = "Generate a resume first.";
+            return;
+        }
+
+        downloadPackageButton.disabled = true;
+        
+        statusMessage.textContent = "creating job application package..."
+
+        try {
+            const response = await fetch(
+                "/api/download-package",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        resume_info: currentResume,
+                        settings: getResumeSettings(),
+                        job_description: jobDescription.value,
+                        candidate_profile: candidateProfile.value
+                    })
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Package generation failed.");
+            }
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = currentResume.label.toLowerCase().replaceAll(" ","_") + ".zip"
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            URL.revokeObjectURL(url);
+
+            statusMessage.textContent = "Application Package Downloaded.";
+        } catch(error){
+            console.error(error);
+
+            statusMessage.textContent = "Failed to create package";
+        } finally {
+            downloadPackageButton.disabled = false;
+        }
+
+
     }
 
     /* ============================================================
