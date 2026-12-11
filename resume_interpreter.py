@@ -245,7 +245,7 @@ def generate_contact_info(document: Document, contact_info: list[str]) -> None:
     #insertHR(p_subtitle)
     insert_empty_line(document, True)
 
-def generate_text(document: Document, text: str) -> None:
+def generate_text(document: Document, text: str, extra_whitespace = True) -> None:
     """
     generate_text inserts a section of unformatted plaintext into the document
     :param document: document into which the text will be inserted
@@ -254,7 +254,8 @@ def generate_text(document: Document, text: str) -> None:
     p_text = document.add_paragraph(text)
     #insertHR(p_text)
     p_text.style = document.styles['Resume Normal']
-    insert_empty_line(document, False)
+    if extra_whitespace:
+        insert_empty_line(document, False)
 
 def generate_experience_section(document: Document, section_title: str, experience_list: list[dict]) -> None:
     """
@@ -284,34 +285,37 @@ def generate_experience_section(document: Document, section_title: str, experien
 
     for experience in experience_list:
         # First output the institution with the date range. 
-        p_inst = document.add_paragraph()
-        p_inst.paragraph_format.tab_stops.add_tab_stop(usable_width, docx.enum.text.WD_TAB_ALIGNMENT.RIGHT)
-        p_inst.add_run(experience['institution'])
-        p_inst.add_run('\t')
-        p_inst.add_run(experience['dates'])
-        p_inst.style = document.styles['Resume Heading 2']
+        try:
+            p_inst = document.add_paragraph()
+            p_inst.paragraph_format.tab_stops.add_tab_stop(usable_width, docx.enum.text.WD_TAB_ALIGNMENT.RIGHT)
+            p_inst.add_run(experience['institution'])
+            p_inst.add_run('\t')
+            p_inst.add_run(experience['dates'])
+            p_inst.style = document.styles['Resume Heading 2']
 
-        # Next, output the subtitle and location (if location exists)
-        p_sub = document.add_paragraph()
-        p_sub.add_run(experience['subtitle'])
-        if 'location' in experience:
-            p_sub.paragraph_format.tab_stops.add_tab_stop(usable_width, docx.enum.text.WD_TAB_ALIGNMENT.RIGHT)
-            p_sub.add_run('\t')
-            p_sub.add_run(experience['location'])
-            p_sub.style = document.styles['Resume Heading 3']
+            # Next, output the subtitle and location (if location exists)
+            p_sub = document.add_paragraph()
+            p_sub.add_run(experience['subtitle'])
+            if 'location' in experience:
+                p_sub.paragraph_format.tab_stops.add_tab_stop(usable_width, docx.enum.text.WD_TAB_ALIGNMENT.RIGHT)
+                p_sub.add_run('\t')
+                p_sub.add_run(experience['location'])
+                p_sub.style = document.styles['Resume Heading 3']
 
-        # Finally, if the experience has bullets, add the bullet points
-        dash_num_id = add_dash_bullet_numbering(document)
-        if 'bullets' in experience:
-            for bullet in experience['bullets']:
-                p_bullet = document.add_paragraph(bullet)
-                p_bullet.style = document.styles['Resume Normal']
-                # apply_numbering(p_bullet, square_num_id)
-                apply_numbering(p_bullet, dash_num_id)
-                #p_bullet = document.add_paragraph(bullet, style='List Bullet')
-                #p_bullet.latent_style = document.styles['List Bullet']
+            # Finally, if the experience has bullets, add the bullet points
+            dash_num_id = add_dash_bullet_numbering(document)
+            if 'bullets' in experience:
+                for bullet in experience['bullets']:
+                    p_bullet = document.add_paragraph(bullet)
+                    p_bullet.style = document.styles['Resume Normal']
+                    # apply_numbering(p_bullet, square_num_id)
+                    apply_numbering(p_bullet, dash_num_id)
+                    #p_bullet = document.add_paragraph(bullet, style='List Bullet')
+                    #p_bullet.latent_style = document.styles['List Bullet']
+        except Exception as e:
+            print(e)
     insert_empty_line(document, False)
-        
+
 def generate_simple_section(document: Document, section_title: str, items: list[str]):
     """
     generate_simple_section creates a simple section comprised only of a title and bulleted list
